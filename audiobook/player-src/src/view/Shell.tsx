@@ -209,11 +209,11 @@ export function Shell({ title, hideBackButton, hideNowPlaying, refs }: ShellProp
             <div class="reading-chapter" id="reading-chapter" ref={refs.readingChapter} />
             <div class="transcript-panel-header">
               <h3>Transcript</h3>
-              {/* The date of the original, and the link to it — one element,
-                  because the date is the label. Shown only for a chapter whose
-                  transcript carries both; hidden by default so a book of
-                  original prose never flashes a link before the engine hides
-                  it. Text is set by the engine, per chapter. */}
+              {/* The link to the original source, labelled by its date when
+                  recorded (or "YouTube" / "Original source" when undated).
+                  Shown whenever the transcript carries source_url; hidden by
+                  default so a book of original prose never flashes a link
+                  before the engine hides it. Text is set per chapter. */}
               <span class="transcript-dates">
                 <a
                   class="source-link"

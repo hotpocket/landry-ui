@@ -58,6 +58,35 @@ export function shortDate(iso: string | null | undefined): string {
   return m ? `${m[1]}/${m[2]}/${m[3]}` : '';
 }
 
+function isYouTubeUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === 'youtube.com' || host.endsWith('.youtube.com')
+      || host === 'youtu.be' || host.endsWith('.youtu.be');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Display label for the transcript's Original Source link, or '' when there is
+ * no URL to link to.
+ *
+ * Uses the formatted source date (prefixed with '~' when estimated) whenever a
+ * usable date exists; otherwise falls back to "YouTube" for youtube.com /
+ * youtu.be URLs and "Original source" for everything else so a recorded URL is
+ * never hidden for want of a date.
+ */
+export function sourceLinkLabel(
+  ct: Pick<ChapterTranscript, 'source_url' | 'source_date' | 'source_date_estimated'> | null | undefined,
+): string {
+  const url = ct?.source_url?.trim();
+  if (!url) return '';
+  const exact = shortDate(ct?.source_date);
+  if (exact) return ct?.source_date_estimated ? `~${exact}` : exact;
+  return isYouTubeUrl(url) ? 'YouTube' : 'Original source';
+}
+
 /** Source dates stay date-only; revision dates name an instant in local time. */
 export function updatedDate(iso: string | null | undefined): string {
   if (!iso || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(iso)) return '';

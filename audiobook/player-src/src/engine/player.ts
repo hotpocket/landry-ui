@@ -32,7 +32,7 @@ import {
   type RemoteRecord,
 } from '../core/remote-progress.ts';
 import {
-  bookTranscript, chapterTranscript, chunksFor, findChunkAt, sentences, shortDate, updatedDate,
+  bookTranscript, chapterTranscript, chunksFor, findChunkAt, sentences, sourceLinkLabel, updatedDate,
   type TranscriptData, type Chunk, type ChapterTranscript,
 } from '../core/transcript.ts';
 import { isSceneBreak, crossedSceneBreak } from '../core/scene.ts';
@@ -618,17 +618,15 @@ export class PlayerEngine {
   private setSourceLink(ct: ChapterTranscript | null): void {
     const el = this.refs.sourceLink.current;
     if (!el) return;
-    const url = ct?.source_url;
-    const exact = shortDate(ct?.source_date);
-    // '~' only ever precedes a date that exists; an empty stamp stays empty
-    // rather than becoming a lone tilde.
-    const stamp = exact && ct?.source_date_estimated ? `~${exact}` : exact;
-    // Both, or nothing. The date is the label now, so a source whose date
-    // nobody recorded has no text to click and must not render an empty
-    // anchor — and a date with no url is not a link at all.
-    if (url && stamp) {
+    const url = ct?.source_url?.trim();
+    // Show whenever source_url is present: use the source date (with '~' if
+    // estimated) when a usable date exists, or fall back to "YouTube" /
+    // "Original source" so undated chapters still link back to their source.
+    // A date with no url is not a link at all and stays hidden.
+    const label = sourceLinkLabel(ct);
+    if (url && label) {
       el.href = url;
-      el.textContent = stamp;
+      el.textContent = label;
       el.style.display = '';
     } else {
       el.removeAttribute('href');

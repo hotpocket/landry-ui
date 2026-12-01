@@ -32,7 +32,7 @@ import {
   type RemoteRecord,
 } from '../core/remote-progress.ts';
 import {
-  bookTranscript, chapterTranscript, chunksFor, findChunkAt, sentences, sourceLinkLabel, updatedDate,
+  bookTranscript, chapterTranscript, chunksFor, findChunkAt, safeSourceUrl, sentences, sourceLinkLabel, updatedDate,
   type TranscriptData, type Chunk, type ChapterTranscript,
 } from '../core/transcript.ts';
 import { isSceneBreak, crossedSceneBreak } from '../core/scene.ts';
@@ -618,11 +618,11 @@ export class PlayerEngine {
   private setSourceLink(ct: ChapterTranscript | null): void {
     const el = this.refs.sourceLink.current;
     if (!el) return;
-    const url = ct?.source_url?.trim();
-    // Show whenever source_url is present: use the source date (with '~' if
-    // estimated) when a usable date exists, or fall back to "YouTube" /
-    // "Original source" so undated chapters still link back to their source.
-    // A date with no url is not a link at all and stays hidden.
+    const url = safeSourceUrl(ct?.source_url);
+    // Show whenever source_url is a valid http(s) URL: use the source date
+    // (with '~' if estimated) when a usable date exists, or fall back to
+    // "YouTube" / "Original source" so undated chapters still link back to
+    // their source. Non-http(s) schemes and dates without a url stay hidden.
     const label = sourceLinkLabel(ct);
     if (url && label) {
       el.href = url;

@@ -18,7 +18,7 @@ const { chromium } = createRequire(import.meta.url)(
 const fixture = join(here, 'fixture/out');
 if (!existsSync(join(fixture, 'audio/chapter_0001.m4a'))) execFileSync(join(here, 'fixture/gen.sh'));
 
-const chapters = [1, 2, 3, 4, 5, 6].map((n, id) => ({
+const chapters = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n, id) => ({
   n,
   id,
   title: `Chapter ${n}`,
@@ -45,6 +45,12 @@ const transcripts = {
       { n: 5, index: 5, chunks, source_url: 'https://www.youtube.com/watch?v=RwYz8XhZiu0', source_date: '2026-11-23', source_date_estimated: true },
       // 6: date with no source_url -> hidden
       { n: 6, index: 6, chunks, source_date: '2026-11-20' },
+      // 7: undated javascript: URL -> hidden
+      { n: 7, index: 7, chunks, source_url: 'javascript:alert(1)' },
+      // 8: dated data: URL -> hidden
+      { n: 8, index: 8, chunks, source_url: 'data:text/html,hi', source_date: '2026-11-20' },
+      // 9: undated ftp: URL -> hidden
+      { n: 9, index: 9, chunks, source_url: 'ftp://example.com/file' },
     ],
   }],
 };
@@ -116,6 +122,16 @@ try {
   assert.equal(await source.getAttribute('href'), null);
   assert.equal(await source.textContent(), '');
   pass++;
+
+  // Ch 7, 8, 9: non-http(s) schemes (javascript:, dated data:, ftp:) -> all hidden
+  for (const expectedCh of ['Chapter 7', 'Chapter 8', 'Chapter 9']) {
+    await page.click('#mini-next-btn');
+    await page.waitForFunction((t) => document.querySelector('#reading-chapter')?.textContent === t, expectedCh);
+    assert.equal(await source.isVisible(), false, `${expectedCh} must hide non-http(s) source link`);
+    assert.equal(await source.getAttribute('href'), null, `${expectedCh} must not set href`);
+    assert.equal(await source.textContent(), '', `${expectedCh} must clear label`);
+    pass++;
+  }
 
   assert.deepEqual(errors, []);
   pass++;

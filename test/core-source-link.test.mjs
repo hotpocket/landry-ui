@@ -66,3 +66,22 @@ test('missing source_url yields no label even when a date exists', () => {
   assert.equal(sourceLinkLabel({ source_date: '2020-10-19' }), '');
   assert.equal(sourceLinkLabel({ source_url: '   ', source_date: '2020-10-19' }), '');
 });
+
+test('non-http(s) URLs yield no label whether dated or undated', () => {
+  for (const url of [
+    'javascript:alert(1)',
+    'JAVASCRIPT:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'ftp://example.com/episode.mp3',
+    '/relative/path',
+    'not a url',
+  ]) {
+    assert.equal(sourceLinkLabel({ source_url: url }), '', `undated ${url}`);
+    assert.equal(sourceLinkLabel({ source_url: url, source_date: '2026-11-30' }), '', `dated ${url}`);
+  }
+});
+
+test('http:// URLs are allowed alongside https://', () => {
+  assert.equal(sourceLinkLabel({ source_url: 'http://example.com/talk' }), 'Original source');
+  assert.equal(sourceLinkLabel({ source_url: 'http://youtu.be/2_4ecWDohnk' }), 'YouTube');
+});

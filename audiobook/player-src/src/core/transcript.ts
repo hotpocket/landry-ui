@@ -58,6 +58,23 @@ export function shortDate(iso: string | null | undefined): string {
   return m ? `${m[1]}/${m[2]}/${m[3]}` : '';
 }
 
+/**
+ * Return `raw` trimmed when it parses as an `http:` or `https:` URL, else ''.
+ *
+ * Rejects `javascript:`, `data:`, `ftp:`, relative strings, and malformed URLs
+ * so dated and undated source entries only ever render safe web links.
+ */
+export function safeSourceUrl(raw: string | null | undefined): string {
+  const url = (raw ?? '').trim();
+  if (!url) return '';
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? url : '';
+  } catch {
+    return '';
+  }
+}
+
 function isYouTubeUrl(url: string): boolean {
   try {
     const host = new URL(url).hostname.toLowerCase();
@@ -70,7 +87,7 @@ function isYouTubeUrl(url: string): boolean {
 
 /**
  * Display label for the transcript's Original Source link, or '' when there is
- * no URL to link to.
+ * no usable http(s) URL to link to.
  *
  * Uses the formatted source date (prefixed with '~' when estimated) whenever a
  * usable date exists; otherwise falls back to "YouTube" for youtube.com /
@@ -80,7 +97,7 @@ function isYouTubeUrl(url: string): boolean {
 export function sourceLinkLabel(
   ct: Pick<ChapterTranscript, 'source_url' | 'source_date' | 'source_date_estimated'> | null | undefined,
 ): string {
-  const url = ct?.source_url?.trim();
+  const url = safeSourceUrl(ct?.source_url);
   if (!url) return '';
   const exact = shortDate(ct?.source_date);
   if (exact) return ct?.source_date_estimated ? `~${exact}` : exact;

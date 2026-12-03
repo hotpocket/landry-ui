@@ -117,6 +117,12 @@ body:not(.rs-embedded-page) { margin: 0; padding: 0; font-family: -apple-system,
 .transcript-chunks::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 3px; }
 .chapter-list.scrolling::-webkit-scrollbar-thumb:hover,
 .transcript-chunks.scrolling::-webkit-scrollbar-thumb:hover { background: #6bb3ff; }
+/* Desktop: the chapter list's scrollbar stays put. With a mouse it is the
+   thing you grab, and a grab target that vanishes is one you can't find. */
+@media (hover: hover) and (pointer: fine) {
+  .chapter-list { --sb-thumb: #4a9eff; --sb-track: #1a1a1a; }
+  .chapter-list::-webkit-scrollbar-thumb:hover { background: #6bb3ff; }
+}
 
 /* Content area: chapters + transcript side by side.
  *

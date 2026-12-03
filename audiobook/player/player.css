@@ -138,7 +138,8 @@ body:not(.rs-embedded-page) { margin: 0; padding: 0; font-family: -apple-system,
     @media (forced-colors: active) {
       .chapter-list::-webkit-scrollbar-track { background: Canvas; }
       .chapter-list::-webkit-scrollbar-thumb,
-      .chapter-list::-webkit-scrollbar-thumb:hover { background: CanvasText; }
+      .chapter-list::-webkit-scrollbar-thumb:hover,
+      .chapter-list.scrolling::-webkit-scrollbar-thumb:hover { background: CanvasText; }
     }
   }
 }

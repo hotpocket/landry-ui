@@ -123,6 +123,17 @@ body:not(.rs-embedded-page) { margin: 0; padding: 0; font-family: -apple-system,
   .chapter-list { --sb-thumb: #4a9eff; --sb-track: #1a1a1a; }
   .chapter-list::-webkit-scrollbar-thumb:hover { background: #6bb3ff; }
 }
+/* A colour alone doesn't do it: with overlay scrollbars (macOS "show when
+   scrolling") the standard properties leave showing to the OS, which hides
+   the bar at rest. Where the legacy pseudo-elements exist, use them instead —
+   they paint a classic bar that stays (Sol R1-F1 on 3301ece). */
+@media (hover: hover) and (pointer: fine) {
+  @supports selector(::-webkit-scrollbar) {
+    .chapter-list { scrollbar-width: auto; scrollbar-color: auto; }
+    .chapter-list::-webkit-scrollbar-track { background: #1a1a1a; }
+    .chapter-list::-webkit-scrollbar-thumb { background: #4a9eff; }
+  }
+}
 
 /* Content area: chapters + transcript side by side.
  *

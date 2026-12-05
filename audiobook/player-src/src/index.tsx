@@ -72,6 +72,12 @@ export interface PlayerOptions {
   /** How long a silent, non-advancing chapter is given before it is reloaded. */
   stallTimeoutMs?: number;
   onAuthRefresh?: () => void | Promise<void>;
+  /**
+   * Re-mint ONE book's media signature (sets its `media_query` in place).
+   * Called when an offline download of a book that is not open meets a 403:
+   * only the open book's signature is kept fresh.
+   */
+  onMediaRefresh?: (bookId: string) => void | Promise<void>;
   chrome?: PlayerChrome;
   /** Absent means no menu is rendered at all — a static host cannot show one. */
   bookActions?: BookAction[];

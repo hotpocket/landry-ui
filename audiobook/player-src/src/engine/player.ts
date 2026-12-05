@@ -111,6 +111,11 @@ const SPACE_BELONGS_TO =
 interface DividerDrag { resize: (x: number, y: number) => void; el: HTMLElement }
 interface Scrubbing { li: HTMLLIElement; idx: number; dur: number }
 
+/** A book's own signature, if the host supplied one. */
+function mediaQueryOf(book: unknown): string {
+  return (book as { media_query?: string } | null)?.media_query ?? '';
+}
+
 export class PlayerEngine {
   private opts: PlayerOptions;
   private refs: ShellRefs;
@@ -382,7 +387,7 @@ export class PlayerEngine {
 
   /** The signature for the open book, if the host supplied one. */
   private mediaQuery(): string {
-    return (this.currentBook as { media_query?: string } | null)?.media_query ?? '';
+    return mediaQueryOf(this.currentBook);
   }
 
   // ------------------------------------------------------------- progress
@@ -1939,6 +1944,7 @@ export class PlayerEngine {
         } catch { shellFailures.push(file); }
       }));
 
+      let resigned = false;
       for (const ch of book.chapters) {
         // Both tracks, mode-independent: offline must work in either mode.
         for (const track of this.tracksOf(ch, 'all')) {
@@ -1950,7 +1956,18 @@ export class PlayerEngine {
           // finds them and an expired one never re-downloads 141 hours. The
           // VERSION stays on both sides — it names which render these bytes
           // are, which is the one thing an offline copy must not lose.
-          const r = await fetch(withMediaQuery(abs, this.mediaQuery()));
+          // THIS book's signature, not the open one's: from the shelf no book
+          // is open, and a shared book has no space-wide cookie to fall back on.
+          let r = await fetch(withMediaQuery(abs, mediaQueryOf(book)));
+          // Only the open book's signature is kept fresh, so a long-open
+          // shelf can hold an expired one: re-mint it once and retry.
+          if (r.status === 403 && !resigned && this.opts.onMediaRefresh) {
+            resigned = true;
+            const id = (book as { book_id?: string }).book_id ?? '';
+            await Promise.resolve().then(() => this.opts.onMediaRefresh?.(id))
+              .catch(() => { /* the retry reports */ });
+            r = await fetch(withMediaQuery(abs, mediaQueryOf(book)));
+          }
           if (!r.ok) throw new Error(`fetch ${track.file} failed`);
           const blob = await r.blob();
           await cache.put(abs, new Response(blob, { headers: r.headers }));

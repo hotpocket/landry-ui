@@ -1,1 +1,10 @@
-../../.configs/claude-conduct/skills/conduct/templates/vault-digest
+#!/bin/bash
+# Runs this machine's vault-digest: $HOME/bin/vault-digest, which .configs' ./setup.sh install links
+# into that box's own .configs (roles/agent.links). It never searches for a .configs near this
+# checkout: where a checkout sits must not choose the code that runs.
+d="$HOME/bin/vault-digest"
+if [ ! -x "$d" ]; then
+  echo "vault-digest: $d is missing or not executable; run ./setup.sh install in .configs" >&2
+  exit 127
+fi
+exec "$d" "$@"

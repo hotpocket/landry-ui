@@ -208,6 +208,42 @@ check(badges[0] === 'Public' && badges[1] === 'Private',
       `J: each row shows the badge its host set (${JSON.stringify(badges)})`);
 check(badges[2] === null, 'J: a book with no badge renders no badge element');
 
+// --- K & L: per-book action filtering (enabled) + secondaryBadge -----------
+await page.goto(`${origin}/`);
+await page.evaluate(() => {
+  document.body.innerHTML = '<div id="app"></div>';
+  const ch = [{ id: 0, n: 1, title: 'Ch 1', filename: 'chapter_0001.m4a',
+                start: 0, end: 4, duration: 4, size: 1 }];
+  window.RepoStoryPlayer.init({
+    container: document.getElementById('app'), audioBaseUrl: 'audio/',
+    autoOpenLast: false, title: 'Lib',
+    books: [
+      { slug: 'oo', title: 'One-Off', duration: 4, chapters: ch,
+        badge: 'Private', secondaryBadge: 'Expires in 29 days', isOneOff: true },
+      { slug: 'shared', title: 'Shared', duration: 4, chapters: ch, shared_by: 'abc' },
+    ],
+    bookActions: [
+      { id: 'owner-act', label: 'Owner only', enabled: (b) => !b.shared_by, onSelect: () => {} },
+      { id: 'oneoff-act', label: 'One-off only', enabled: (b) => !!b.isOneOff, onSelect: () => {} },
+    ],
+  });
+});
+await page.waitForSelector('#book-list .book-item');
+const secBadges = await page.$$eval('#book-list .book-item', (rows) => rows.map((r) => {
+  const b = r.querySelector('.book-badge-secondary');
+  return b ? b.textContent.trim() : null;
+}));
+check(secBadges[0] === 'Expires in 29 days' && secBadges[1] === null,
+      `L: secondaryBadge renders only when set (${JSON.stringify(secBadges)})`);
+const menuBtns = await page.$$eval('.book-menu-btn', (n) => n.map((x) => x.id));
+check(menuBtns.length === 1 && menuBtns[0] === 'book-menu-btn-0',
+      `K: no menu button when every action is disabled for that book (${JSON.stringify(menuBtns)})`);
+await page.click('#book-menu-btn-0');
+await page.waitForSelector('.book-menu-items');
+const filteredLabels = await page.$$eval('.book-menu-item', (n) => n.map((x) => x.textContent.trim()));
+check(filteredLabels.join('|') === 'Owner only|One-off only',
+      `K: enabled actions shown (${filteredLabels.join('|')})`);
+
 await browser.close();
 server.close();
 console.log(`\n${pass} passed, ${fail} failed`);

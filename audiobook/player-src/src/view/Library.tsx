@@ -24,6 +24,8 @@ export interface LibraryBook {
   /** A short host-supplied label for the row (books.landry.bot: Public /
    *  Private). The player attaches no meaning to it; absent renders nothing. */
   badge?: string;
+  /** Optional second short label (e.g. "Expires in 29 days" for one-offs). */
+  secondaryBadge?: string;
 }
 
 export interface TreeNode {
@@ -108,6 +110,7 @@ function BookItem({ book, idx, ...p }: { book: LibraryBook; idx: number } & Libr
     : offline === 'error' ? 'Download failed — click to retry'
     : 'Download all chapters for offline';
   const menuOpen = p.openMenuFor === idx;
+  const actions = (p.bookActions ?? []).filter((a) => !a.enabled || a.enabled(book));
 
   return (
     <div class="book-item">
@@ -136,6 +139,7 @@ function BookItem({ book, idx, ...p }: { book: LibraryBook; idx: number } & Libr
         <div class="meta">
           {book.chapters.length} chapters &middot; {p.formatTime(book.duration)}
           {book.badge ? <span class="book-badge">{book.badge}</span> : null}
+          {book.secondaryBadge ? <span class="book-badge book-badge-secondary">{book.secondaryBadge}</span> : null}
         </div>
         {book.description ? <div class="book-desc">{book.description}</div> : null}
       </div>
@@ -151,7 +155,7 @@ function BookItem({ book, idx, ...p }: { book: LibraryBook; idx: number } & Libr
             p.onDownload(idx);
           }}
         >{dlGlyph}</button>
-        {p.bookActions?.length ? (
+        {actions.length ? (
           <div class="book-menu">
             <button
               class="book-menu-btn"
@@ -168,7 +172,7 @@ function BookItem({ book, idx, ...p }: { book: LibraryBook; idx: number } & Libr
             </button>
             {menuOpen ? (
               <div class="book-menu-items" role="menu">
-                {p.bookActions.map((a) => (
+                {actions.map((a) => (
                   <button
                     class="book-menu-item"
                     role="menuitem"

@@ -24,6 +24,8 @@ export interface PlayerChrome {
 export interface BookAction {
   id: string;
   label: string;
+  /** Optional per-book predicate; absent means enabled for every book. */
+  enabled?: (book: unknown) => boolean;
   onSelect: (book: unknown) => void;
 }
 

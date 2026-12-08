@@ -92,22 +92,35 @@ const LAST_BOOK_ID = 'rs-last-book-id';
  */
 const LEGACY_SCAN = 64;
 
-export function readProgress(store: KeyValueStore, bookId: string): ProgressRecord {
+/**
+ * Read a book's saved progress record, or null when the reader has no saved
+ * position for this book (absent or unreadable). Unlike `readProgress`, this
+ * distinguishes "never saved" from "saved at 0s (chapter 1)" so opening a
+ * fresh book can default to the last chapter without overriding a reader who
+ * explicitly moved back to chapter 1.
+ */
+export function readSavedProgress(store: KeyValueStore, bookId: string): ProgressRecord | null {
   try {
     const raw = store.getItem(KEY(bookId));
     // Mutation cannot tell this guard from the catch below — deleting it still
-    // yields ZERO, via a throw. It stays because "no record yet" is normal
+    // yields null, via a throw. It stays because "no record yet" is normal
     // operation on every first open, and normal operation should not be routed
     // through an exception handler.
-    if (!raw) return { ...ZERO };
-    const p = JSON.parse(raw) as ProgressRecord & { time?: number };
+    if (!raw) return null;
+    const p = JSON.parse(raw) as (ProgressRecord & { time?: number }) | null;
+    if (!p || typeof p !== 'object') return null;
     // The format once stored book-relative time as `time`. Records written
     // before that change are still on real devices.
     if (p.time !== undefined && p.bookTime === undefined) p.bookTime = p.time;
+    if (typeof p.bookTime !== 'number' || !Number.isFinite(p.bookTime)) return null;
     return p;
   } catch {
-    return { ...ZERO };
+    return null;
   }
+}
+
+export function readProgress(store: KeyValueStore, bookId: string): ProgressRecord {
+  return readSavedProgress(store, bookId) ?? { ...ZERO };
 }
 
 /**

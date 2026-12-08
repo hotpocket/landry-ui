@@ -31,7 +31,7 @@ try {
  for (const width of [390,900]) {
   const page=await browser.newPage({viewport:{width,height:844},timezoneId:'America/Los_Angeles'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/#/dated`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/#/dated/1`);
   await page.waitForSelector('.transcript-chunk');
   const source=page.locator('#source-link'), updated=page.locator('#last-updated');
   assert.equal(await source.textContent(),'2020/10/19');

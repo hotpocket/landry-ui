@@ -62,11 +62,13 @@ export interface ShellRefs {
   totalTime: RefObject<HTMLSpanElement>;
   trackBar: RefObject<HTMLDivElement>;
   progress: RefObject<HTMLDivElement>;
+  startBtn: RefObject<HTMLButtonElement>;
   back30: RefObject<HTMLButtonElement>;
   prevBtn: RefObject<HTMLButtonElement>;
   playBtn: RefObject<HTMLButtonElement>;
   nextBtn: RefObject<HTMLButtonElement>;
   fwd30: RefObject<HTMLButtonElement>;
+  endBtn: RefObject<HTMLButtonElement>;
   speedBtn: RefObject<HTMLButtonElement>;
   bookSearchInput: RefObject<HTMLInputElement>;
   bookSearchResults: RefObject<HTMLDivElement>;
@@ -284,11 +286,13 @@ export function Shell({ title, hideBackButton, hideNowPlaying, refs }: ShellProp
             <div class="progress" id="progress" ref={refs.progress} />
           </div>
           <div class="controls">
+            <button id="btn-start" title="First chapter" ref={refs.startBtn}>Start</button>
             <button id="btn-back30" ref={refs.back30}>-30s</button>
             <button id="btn-prev" ref={refs.prevBtn}>&laquo;</button>
             <button class="play-btn" id="play-btn" ref={refs.playBtn}>&#9654;</button>
             <button id="btn-next" ref={refs.nextBtn}>&raquo;</button>
             <button id="btn-fwd30" ref={refs.fwd30}>+30s</button>
+            <button id="btn-end" title="Last chapter" ref={refs.endBtn}>End</button>
             <button class="speed-btn" id="speed-btn" ref={refs.speedBtn}>1x</button>
           </div>
         </div>

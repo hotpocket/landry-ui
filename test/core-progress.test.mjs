@@ -56,11 +56,11 @@
 import assert from 'node:assert';
 import { test } from 'node:test';
 import {
-  readProgress, writeProgress, readLastBookId, resumeBookId, resumePoint, acceptPoint,
+  readProgress, readSavedProgress, writeProgress, readLastBookId, resumeBookId, resumePoint, acceptPoint,
   migrateLegacyProgress, safeStore, ZERO,
 } from '../audiobook/player-src/src/core/progress.ts';
 import { bookId } from '../audiobook/player-src/src/core/routing.ts';
-import { findChapterIdxAt } from '../audiobook/player-src/src/core/clock.ts';
+import { findChapterIdxAt, openingPosition } from '../audiobook/player-src/src/core/clock.ts';
 
 function fakeStore(seed = {}) {
   const m = new Map(Object.entries(seed));
@@ -199,9 +199,7 @@ test('L. the record names its own book', () => {
   assert.equal(JSON.parse(s.dump()['rs-progress-alpha']).bookId, 'alpha');
 });
 
-test('M. no saved progress opens at chapter 0', () => {
-  // Preserved behaviour, stated so it cannot be traded away: this is the
-  // computation openBook() runs, with the reader's real ZERO record.
+test('M. openingPosition: no saved progress lands on the last chapter at 0s', () => {
   const book = {
     duration: 90,
     chapters: [
@@ -210,8 +208,44 @@ test('M. no saved progress opens at chapter 0', () => {
       { id: 2, start: 60, end: 90, duration: 30 },
     ],
   };
-  const p = readProgress(fakeStore(), 'never-opened');
-  assert.equal(findChapterIdxAt(book, p.bookTime || 0, false), 0);
+  const saved = readSavedProgress(fakeStore(), 'never-opened');
+  assert.equal(saved, null);
+  assert.deepEqual(openingPosition(book, saved, false, null), { chapterIdx: 2, offset: 0 });
+});
+
+test('M2. openingPosition: saved position (even chapter 1 at 0s) wins over last-chapter default', () => {
+  const book = {
+    duration: 90,
+    chapters: [
+      { id: 0, start: 0, end: 30, duration: 30 },
+      { id: 1, start: 30, end: 60, duration: 30 },
+      { id: 2, start: 60, end: 90, duration: 30 },
+    ],
+  };
+  const s = fakeStore();
+  writeProgress(s, 'alpha', snap(0, { duration: 90, chapterIdx: 0, chapterN: 1, timeInChapter: 0 }));
+  assert.deepEqual(openingPosition(book, readSavedProgress(s, 'alpha'), false, null),
+    { chapterIdx: 0, offset: 0 });
+
+  writeProgress(s, 'beta', snap(42, { duration: 90, chapterIdx: 1, chapterN: 2, timeInChapter: 12 }));
+  assert.deepEqual(openingPosition(book, readSavedProgress(s, 'beta'), false, null),
+    { chapterIdx: 1, offset: 12 });
+});
+
+test('M3. openingPosition: explicit chapter hash wins, and 0-chapter or 1-chapter books are safe', () => {
+  const book = {
+    duration: 90,
+    chapters: [
+      { id: 0, start: 0, end: 30, duration: 30 },
+      { id: 1, start: 30, end: 60, duration: 30 },
+      { id: 2, start: 60, end: 90, duration: 30 },
+    ],
+  };
+  assert.deepEqual(openingPosition(book, null, false, 0), { chapterIdx: 0, offset: 0 });
+  assert.deepEqual(openingPosition({ duration: 30, chapters: [book.chapters[0]] }, null, false, null),
+    { chapterIdx: 0, offset: 0 });
+  assert.deepEqual(openingPosition({ duration: 0, chapters: [] }, null, false, null),
+    { chapterIdx: 0, offset: 0 });
 });
 
 test('N. migration: index keys become id keys and the legacy keys go', () => {

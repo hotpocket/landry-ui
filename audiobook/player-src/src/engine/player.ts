@@ -18,13 +18,13 @@ import type { PlayerOptions, ChapterAction, ChapterActionContext } from '../inde
 import {
   type Book, type Chapter,
   chapterStart, chapterDuration, bookDuration, findChapterIdxAt, bookHasSummaries,
-  nonPositionalChapterId,
+  nonPositionalChapterId, openingPosition,
 } from '../core/clock.ts';
 import {
   bookSlug, bookId, bookIdxFromSlug, hashForBook, hashForChapter, routeFromHash, collidingSlugs,
 } from '../core/routing.ts';
 import {
-  readProgress, writeProgress, readLastBookId, migrateLegacyProgress,
+  readProgress, readSavedProgress, writeProgress, readLastBookId, migrateLegacyProgress,
   type KeyValueStore,
 } from '../core/progress.ts';
 import {
@@ -983,6 +983,42 @@ export class PlayerEngine {
   };
 
   skip = (s: number): void => { this.seekToBookTime(this.bookTime() + s, this.intendsPlayback()); };
+
+  private jumpToChapterStart(targetIdx: number): void {
+    if (!this.currentBook || !this.currentBook.chapters.length) return;
+    const idx = Math.max(0, Math.min(targetIdx, this.currentBook.chapters.length - 1));
+    const ch = this.currentBook.chapters[idx];
+    this.setFollow(true, false);
+    this.userScrolledChapters = false;
+    // Save before loading (same reason as acceptOffer: currentTime still holds
+    // the outgoing chapter's clock until loadedmetadata). Writing immediately
+    // means an explicit jump to chapter 1 (0s) survives a reload instead of
+    // falling back to the no-saved-position last-chapter default.
+    if (this.currentBookIdx !== null) {
+      writeProgress(this.store, this.bookKey(this.currentBookIdx), {
+        bookTime: this.chStart(ch),
+        duration: this.bookDur(),
+        chapterIdx: idx,
+        chapterN: ch.n ?? null,
+        timeInChapter: 0,
+        summary: this.summaryMode,
+      });
+    }
+    if (idx === this.currentChapterIdx) {
+      try { this.audio.currentTime = 0; } catch { /* ignore */ }
+      return;
+    }
+    this.loadChapter(idx, 0, this.intendsPlayback());
+  }
+
+  firstChapter = (): void => {
+    this.jumpToChapterStart(0);
+  };
+
+  lastChapter = (): void => {
+    if (!this.currentBook) return;
+    this.jumpToChapterStart(this.currentBook.chapters.length - 1);
+  };
 
   prevChapter = (): void => {
     if (!this.currentBook) return;
@@ -2057,7 +2093,7 @@ export class PlayerEngine {
     const hasSummaries = bookHasSummaries(this.currentBook);
     const toggle = this.refs.modeToggle.current;
     if (toggle) toggle.style.display = hasSummaries ? '' : 'none';
-    const p = readProgress(this.store, this.bookKey(idx));
+    const saved = readSavedProgress(this.store, this.bookKey(idx));
     this.summaryMode = this.opensInSummary(idx);
     this.refs.modeFull.current?.classList.toggle('on', !this.summaryMode);
     this.refs.modeSummary.current?.classList.toggle('on', this.summaryMode);
@@ -2090,11 +2126,9 @@ export class PlayerEngine {
       });
       this.loadChapter(landIdx, t, false);
     } else {
-      const bt = Math.max(0, Math.min(p.bookTime || 0, this.bookDur()));
-      const startIdx = chapterIdx ?? findChapterIdxAt(this.currentBook, bt, this.summaryMode);
-      const first = this.currentBook.chapters[startIdx];
-      // A book with no chapters has nothing to offset into (release review).
-      const offset = chapterIdx == null && first ? bt - this.chStart(first) : 0;
+      const { chapterIdx: startIdx, offset } = openingPosition(
+        this.currentBook, saved, this.summaryMode, chapterIdx,
+      );
       this.loadChapter(startIdx, offset, false);
     }
 
@@ -2221,8 +2255,10 @@ export class PlayerEngine {
     this.loadTranscripts(this.opts.transcriptUrl);
 
     r.backBtn.current?.addEventListener('click', () => this.showLibrary());
+    r.startBtn.current?.addEventListener('click', this.firstChapter);
     r.back30.current?.addEventListener('click', () => this.skip(-30));
     r.fwd30.current?.addEventListener('click', () => this.skip(30));
+    r.endBtn.current?.addEventListener('click', this.lastChapter);
     r.prevBtn.current?.addEventListener('click', this.prevChapter);
     r.nextBtn.current?.addEventListener('click', this.nextChapter);
     r.playBtn.current?.addEventListener('click', this.togglePlay);

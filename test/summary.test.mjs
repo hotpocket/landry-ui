@@ -55,7 +55,7 @@ const lib = await page.evaluate(() => ({
 check(lib.desc === 'A test book about testing.', `L1: library shows book description (got "${lib.desc}")`);
 check(!lib.plainHasDesc, 'L2: book without description renders no desc element');
 
-await page.goto('file://' + fixture + '#/test-book');
+await page.goto('file://' + fixture + '#/test-book/1');
 await page.waitForSelector('.transcript-chunk', { timeout: 5000 });
 await page.waitForFunction(() => {
   const a = document.querySelector('audio');

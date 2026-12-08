@@ -97,7 +97,7 @@ let pass = 0;
 try {
   const page = await browser.newPage({ viewport: { width: 412, height: 860 } });
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/#/b`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/#/b/1`);
   await page.waitForSelector('.transcript-chunk');
   await page.waitForFunction(() => document.querySelector('audio')?.readyState >= 1);
   await page.evaluate(() => document.querySelector('audio').pause());

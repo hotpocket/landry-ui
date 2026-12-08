@@ -109,7 +109,8 @@ async function freshPage(hash) {
       },
     });
   });
-  await page.goto(origin + '/index.html' + hash);
+  const targetHash = hash === '#/test-book' ? '#/test-book/1' : hash;
+  await page.goto(origin + '/index.html' + targetHash);
   await page.waitForSelector('.transcript-chunk', { timeout: 5000 });
   return page;
 }

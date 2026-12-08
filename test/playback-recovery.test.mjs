@@ -193,6 +193,11 @@ const audioState = (page) => page.evaluate(() => {
 });
 
 async function playFirstChapter(page) {
+  await page.evaluate(() => {
+    localStorage.setItem('rs-progress-test-book', JSON.stringify({
+      bookId: 'test-book', bookTime: 0, progress: 0, chapterIdx: 0, chapterN: 1, timeInChapter: 0,
+    }));
+  });
   await page.click('#book-list .book-item .title');
   await page.waitForSelector('#player-view.active');
   await page.click('#play-btn');

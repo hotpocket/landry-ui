@@ -206,7 +206,7 @@ const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gestur
 const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
 page.on('pageerror', (e) => bad(`page error: ${e.message}`));
 
-await page.goto(origin + '/#/' + BOOK);
+await page.goto(origin + '/#/' + BOOK + '/1');
 await page.waitForSelector('audio', { state: 'attached', timeout: 10000 });
 // The SW must control the page before its fetch handler sees anything, and the
 // first load races registration.
@@ -216,6 +216,9 @@ await page.evaluate(() => navigator.serviceWorker.ready.then(() => new Promise((
 })));
 await page.reload();
 await page.waitForSelector('audio', { state: 'attached', timeout: 10000 });
+await page.click('#btn-start');
+await page.waitForFunction(() => /chapter_0001\.m4a/.test(document.querySelector('audio')?.src || ''),
+                           null, { timeout: 10000 });
 
 const keys = (name) => page.evaluate((n) => caches.open(n)
   .then((c) => c.keys()).then((ks) => ks.map((k) => k.url.replace(location.origin, ''))), name);

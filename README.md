@@ -17,9 +17,6 @@ chmod +x luinst
 # Static site — vanilla JS
 ./luinst audiobook/vanilla player/
 
-# Next.js / React
-./luinst audiobook/react src/components/audiobook/
-
 # Dev server
 ./luinst serve tools/
 ```
@@ -29,7 +26,6 @@ chmod +x luinst
 ```gitignore
 # Fetched from landry-ui
 player/
-src/components/audiobook/
 ```
 
 Fetched files are dependencies, not source. Re-run `luinst` to get the latest version.
@@ -54,9 +50,8 @@ Audiobook player with chapter navigation, transcript sync, draggable split-pane 
 | Path | Runtime | Styling |
 |---|---|---|
 | `audiobook/vanilla/` | Vanilla JS (IIFE) | CSS |
-| `audiobook/react/` | React + TypeScript | Tailwind |
 
-Both variants consume the same data formats:
+Consumes these data formats:
 - **manifest.json** — book metadata, chapter list with start times
 - **transcripts.json** — per-chapter chunk text with start/end times
 - **Feedback API** — `POST` to `https://bl.landry.bot/events`
@@ -101,19 +96,6 @@ sed -i "s|transcriptUrl: 'transcripts.json'|transcriptUrl: 'transcripts.json?v=$
 `activate()` evicts the previous build's cache. The second `sed` keeps the URL
 the page requests aligned with the one the worker cached — mismatch them and
 offline transcripts break while everything else appears fine.
-
-#### React
-
-```tsx
-import AudiobookPlayer from './AudiobookPlayer';
-
-<AudiobookPlayer
-  book={manifest.books[0]}
-  audioSrc="/audio/book.m4b"
-  transcriptUrl="/transcripts.json"
-  feedbackUrl="https://bl.landry.bot/events"
-/>
-```
 
 ### sso-gate/
 

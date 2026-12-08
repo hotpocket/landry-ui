@@ -28,7 +28,6 @@ than restating it here.
 - `audiobook/player/` is the current player: TypeScript + Preact, source in
   `audiobook/player-src/`, built with `node build.mjs`, artifacts committed.
   Editing the source without rebuilding ships the previous player.
-- React components are TypeScript, use Tailwind for styling.
 - All platform variants implement the same features against the same data formats (manifest.json, transcripts.json, feedback API).
 - Do not include AI attribution in commit messages or source files.
 - **Durable over accurate — always.** Prefer references that survive commits, pushes, checkouts, and moves over ones merely correct now: relative/runtime-derived paths (never hardcoded absolutes), content hashes over mtimes, one source of truth over copied literals.
@@ -36,7 +35,6 @@ than restating it here.
 ## Components
 
 - `audiobook/vanilla/` — Vanilla JS audiobook player
-- `audiobook/react/` — React/TypeScript audiobook player
 - `sso-gate/` — Google sign-in + Admin-managed allow-list (server middleware, CDK construct, Flutter client); see `sso-gate/README.md`. Its TypeScript halves are vendored *and committed* by consumers (stamped `.luinst`), unlike the gitignored player.
 - `serve/` — Dev server with HTTP Range support for large audio files
 

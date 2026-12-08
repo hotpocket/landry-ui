@@ -144,7 +144,7 @@ const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gestur
 const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
 page.on('pageerror', (e) => bad(`page error: ${e.message}`));
 
-await page.goto(origin + '/index.html#/test-book');
+await page.goto(origin + '/index.html#/test-book/1');
 await page.waitForSelector('.transcript-chunk', { timeout: 5000 });
 // The SW must control the page before its fetch handler sees anything — and
 // the first load races registration, so reload once it is active.
@@ -154,6 +154,13 @@ await page.evaluate(() => navigator.serviceWorker.ready.then(() => new Promise((
 })));
 await page.reload();
 await page.waitForSelector('.transcript-chunk', { timeout: 5000 });
+if (await page.$('#btn-start')) {
+  await page.click('#btn-start');
+  await page.waitForFunction(() => {
+    const a = document.querySelector('audio');
+    return a && /chapter_0001\.m4a/.test(a.src) && a.readyState >= 1;
+  }, { timeout: 5000 });
+}
 
 const cacheKeys = (name) => page.evaluate((n) => caches.open(n).then((c) => c.keys())
   .then((ks) => ks.map((k) => new URL(k.url).pathname)), name);

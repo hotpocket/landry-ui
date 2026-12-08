@@ -169,6 +169,7 @@ await page.goto(origin + '/index.html');
 await page.waitForSelector('.book-item', { timeout: 10000 });
 await page.click('.book-item .title');
 await page.waitForSelector('#player-view.active', { timeout: 10000 });
+await page.click('#btn-start');
 await page.click('#reading-btn');
 await page.waitForSelector('#player-view.reading-mode');
 await page.waitForFunction((t) => document.querySelector('#reading-chapter').textContent === t, LONG, { timeout: 5000 });

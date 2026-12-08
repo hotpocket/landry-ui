@@ -42,7 +42,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 900, height: 600 } });
 page.on('pageerror', (e) => bad(`page error: ${e.message}`));
 
-await page.goto('file://' + fixture + '#/test-book');
+await page.goto('file://' + fixture + '#/test-book/1');
 await page.waitForSelector('.transcript-chunk', { timeout: 5000 });
 
 const setTime = (t) => page.evaluate((t) => { document.querySelector('audio').currentTime = t; }, t);

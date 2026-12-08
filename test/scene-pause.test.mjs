@@ -56,6 +56,10 @@ async function freshPage(hash) {
   }, HOLD_MS);
   await page.goto('file://' + fixture + hash);
   await page.waitForSelector('.transcript-chunk', { timeout: 5000 });
+  if (hash === '#/test-book' && await page.$('#btn-start')) {
+    await page.click('#btn-start');
+    await page.waitForSelector('#tc-1-2', { timeout: 5000 });
+  }
   return page;
 }
 

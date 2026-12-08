@@ -136,3 +136,36 @@ export function findChapterIdxAt(book: Book, bookTime: number, summary: boolean)
 export function bookHasSummaries(book: Book | null | undefined): boolean {
   return !!book?.chapters?.some((c) => c.summary);
 }
+
+/**
+ * Where a book lands when opened.
+ *
+ * Precedence:
+ *   1. An explicit chapter index (deep link `#/slug/n`, or search jump) wins,
+ *      starting at that chapter's beginning.
+ *   2. A saved position for this book wins, restoring its chapter and offset
+ *      (even when saved at chapter 1, 0s).
+ *   3. Otherwise (no saved position and nothing else asking for a chapter),
+ *      default to the last chapter's beginning.
+ */
+export function openingPosition(
+  book: Book,
+  saved: { bookTime: number } | null,
+  summary: boolean,
+  explicitChapterIdx: number | null,
+): { chapterIdx: number; offset: number } {
+  if (explicitChapterIdx != null) {
+    return { chapterIdx: explicitChapterIdx, offset: 0 };
+  }
+  if (!book.chapters.length) {
+    return { chapterIdx: 0, offset: 0 };
+  }
+  if (!saved) {
+    return { chapterIdx: book.chapters.length - 1, offset: 0 };
+  }
+  const bt = Math.max(0, Math.min(saved.bookTime || 0, bookDuration(book, summary)));
+  const startIdx = findChapterIdxAt(book, bt, summary);
+  const ch = book.chapters[startIdx];
+  const offset = ch ? Math.max(0, bt - chapterStart(book, ch, summary)) : 0;
+  return { chapterIdx: startIdx, offset };
+}

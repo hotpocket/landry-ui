@@ -91,6 +91,7 @@ await page.goto(origin);
 await page.waitForSelector('#book-list .book-item');
 await page.click('#book-list .book-item .title');
 await page.waitForSelector('#player-view.active');
+await page.click('#btn-start');
 
 const shown = () => page.evaluate(() => {
   const el = document.querySelector('#reading-progress');

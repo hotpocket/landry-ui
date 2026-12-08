@@ -155,11 +155,11 @@ async function open(config) {
     const slug = route.request().url().split('/').pop().replace(/^t-|\.json$/g, '');
     asked.push(route.request().url().split('/').pop());
     route.fulfill({ status: 200, contentType: 'application/json',
-      body: JSON.stringify({ books: [{ slug: slug, chapters: [{
-        index: 1, title: 'Chapter 1', timing: 'chunks',
+      body: JSON.stringify({ books: [{ slug: slug, chapters: [1, 2, 3].map((index) => ({
+        index, title: `Chapter ${index}`, timing: 'chunks',
         chunks: [{ index: 0, text: 'First line.', start: 0, end: 5 },
                  { index: 1, text: 'Second line.', start: 5, end: 10 }],
-      }] }] }) });
+      })) }] }) });
   });
   p.on('pageerror', (e) => bad(`page error: ${e.message}`));
   await p.goto(origin + '/index.html');

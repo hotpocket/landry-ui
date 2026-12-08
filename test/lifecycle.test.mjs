@@ -91,6 +91,13 @@ page.on('pageerror', (e) => bad(`page error: ${e.message}`));
 
 await page.goto(origin);
 await page.waitForSelector('#book-list .book-item');
+// Seed chapter 1 so chapter 2 is not pre-fetched into the HTTP cache before
+// case D denies it.
+await page.evaluate(() => {
+  localStorage.setItem('rs-progress-test-book', JSON.stringify({
+    bookId: 'test-book', bookTime: 0, progress: 0, chapterIdx: 0, chapterN: 1, timeInChapter: 0,
+  }));
+});
 await page.click('#book-list .book-item .title');
 await page.waitForSelector('#player-view.active');
 await page.click('#play-btn');

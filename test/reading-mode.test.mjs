@@ -92,6 +92,7 @@ async function open() {
   await p.waitForSelector('.book-item', { timeout: 5000 });
   await p.click('.book-item .title');
   await p.waitForSelector('#player-view.active', { timeout: 5000 });
+  if (await p.$('#btn-start')) await p.click('#btn-start');
   await p.waitForTimeout(400);
   return p;
 }

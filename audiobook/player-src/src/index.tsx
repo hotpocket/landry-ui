@@ -116,7 +116,7 @@ function makeRefs(): ShellRefs {
     'transcriptPanel', 'readingChapter', 'sourceLink', 'lastUpdated', 'modeToggle', 'modeFull', 'modeSummary',
     'miniPrev', 'miniPlay', 'miniNext', 'tsDec', 'tsInc', 'followBtn',
     'readingBtn', 'transcriptChunks', 'currentTime', 'totalTime', 'trackBar',
-    'progress', 'back30', 'prevBtn', 'playBtn', 'nextBtn', 'fwd30', 'speedBtn',
+    'progress', 'startBtn', 'back30', 'prevBtn', 'playBtn', 'nextBtn', 'fwd30', 'endBtn', 'speedBtn',
     'bookSearchInput', 'bookSearchResults', 'bookSearchNav', 'bookSearchPos',
     'bookSearchPrev', 'bookSearchNext', 'bookSearchClose',
     'bookSearchNow', 'bookSearchScope', 'bookSearchList',

@@ -287,11 +287,11 @@ export function Shell({ title, hideBackButton, hideNowPlaying, refs }: ShellProp
           </div>
           <div class="controls">
             <button id="btn-back30" ref={refs.back30}>-30s</button>
-            <button id="btn-start" title="First chapter" aria-label="First chapter" ref={refs.startBtn}>&laquo;</button>
-            <button id="btn-prev" title="Previous chapter" aria-label="Previous chapter" ref={refs.prevBtn}>&lsaquo;</button>
+            <button id="btn-start" title="First chapter" aria-label="First chapter" ref={refs.startBtn}>&lt;&lt;</button>
+            <button id="btn-prev" title="Previous chapter" aria-label="Previous chapter" ref={refs.prevBtn}>&lt;</button>
             <button class="play-btn" id="play-btn" ref={refs.playBtn}>&#9654;</button>
-            <button id="btn-next" title="Next chapter" aria-label="Next chapter" ref={refs.nextBtn}>&rsaquo;</button>
-            <button id="btn-end" title="Last chapter" aria-label="Last chapter" ref={refs.endBtn}>&raquo;</button>
+            <button id="btn-next" title="Next chapter" aria-label="Next chapter" ref={refs.nextBtn}>&gt;</button>
+            <button id="btn-end" title="Last chapter" aria-label="Last chapter" ref={refs.endBtn}>&gt;&gt;</button>
             <button id="btn-fwd30" ref={refs.fwd30}>+30s</button>
             <button class="speed-btn" id="speed-btn" ref={refs.speedBtn}>1x</button>
           </div>

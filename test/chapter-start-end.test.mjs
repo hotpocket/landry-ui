@@ -8,10 +8,10 @@
 //      audio loaded at 0s, paused, chapter list scrolled so last chapter is visible).
 //   B. A saved position still wins (mid-book position, chapter-1 at 0s,
 //      continueAt(), and explicit URL chapter #/slug/n).
-//   C. Transport order is -30s, « (first), ‹ (prev), ▶ (play), › (next), » (last),
+//   C. Transport order is -30s, << (first), < (prev), ▶ (play), > (next), >> (last),
 //      +30s, 1x with no "Start"/"End" labels; first-chapter button (#btn-start)
 //      moves to chapter 1 at 0s through the normal chapter-change path.
-//   D. Last-chapter button (#btn-end, ») sits between › and +30s and moves to
+//   D. Last-chapter button (#btn-end, >>) sits between > and +30s and moves to
 //      the last chapter at 0s through the normal chapter-change path.
 //   E. On a one-chapter book both first and last buttons are harmless.
 //   F. Keyboard focus & Space/Enter activation work without toggling play/pause.
@@ -221,16 +221,16 @@ async function freshContext(viewport = { width: 900, height: 600 }) {
     check(JSON.stringify(nav.ids) === JSON.stringify(expectedOrder),
       `C1: transport order is ${expectedOrder.join(',')} (got ${nav.ids.join(',')})`);
     check(
-      nav.byId['btn-start']?.text === '«'
-      && nav.byId['btn-prev']?.text === '‹'
+      nav.byId['btn-start']?.text === '<<'
+      && nav.byId['btn-prev']?.text === '<'
       && nav.byId['play-btn']?.text === '▶'
-      && nav.byId['btn-next']?.text === '›'
-      && nav.byId['btn-end']?.text === '»'
+      && nav.byId['btn-next']?.text === '>'
+      && nav.byId['btn-end']?.text === '>>'
       && nav.byId['btn-back30']?.text === '-30s'
       && nav.byId['btn-fwd30']?.text === '+30s'
       && nav.byId['speed-btn']?.text === '1x'
       && !nav.hasStartOrEndWord,
-      `C2: nav symbols are « ‹ ▶ › » with no Start/End labels (got ${expectedOrder.map((id) => `${id}="${nav.byId[id]?.text}"`).join(' ')})`,
+      `C2: nav symbols are << < ▶ > >> with no Start/End labels (got ${expectedOrder.map((id) => `${id}="${nav.byId[id]?.text}"`).join(' ')})`,
     );
     check(
       nav.byId['btn-start']?.title === 'First chapter' && nav.byId['btn-start']?.ariaLabel === 'First chapter'
@@ -243,7 +243,7 @@ async function freshContext(viewport = { width: 900, height: 600 }) {
       nav.byId['btn-back30'].right < nav.byId['btn-start'].left
       && nav.byId['btn-start'].right < nav.byId['btn-prev'].left
       && nav.byId['btn-prev'].right < nav.byId['play-btn'].left,
-      'C2c: left-side controls sit strictly left-to-right (-30s < « < ‹ < ▶)',
+      'C2c: left-side controls sit strictly left-to-right (-30s < << < < < ▶)',
     );
 
     await page.click('#btn-start');
@@ -288,12 +288,12 @@ async function freshContext(viewport = { width: 900, height: 600 }) {
         betweenNextAndFwd30: nr.right < er.left && er.right < fr.left,
       };
     });
-    check(order.text === '»', `D1: Last-chapter button label is "»" (got "${order.text}")`);
+    check(order.text === '>>', `D1: Last-chapter button label is ">>" (got "${order.text}")`);
     check(
       order.btns.indexOf('btn-end') === order.btns.indexOf('btn-next') + 1
       && order.btns.indexOf('btn-fwd30') === order.btns.indexOf('btn-end') + 1
       && order.betweenNextAndFwd30,
-      `D2: » sits immediately between › and +30s (order=${order.btns.join(',')})`,
+      `D2: >> sits immediately between > and +30s (order=${order.btns.join(',')})`,
     );
 
     // Start playing on chapter 1, then click End: must keep playing on chapter 20!

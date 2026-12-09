@@ -404,9 +404,11 @@ body:not(.rs-embedded-page) { margin: 0; padding: 0; font-family: -apple-system,
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.4);
 }
 .controls button:focus-visible { outline: 2px solid #4a9eff; outline-offset: 2px; }
-/* Chevron chapter-nav buttons (« ‹ › ») get a slight size bump so the single
-   and double guillemets match the visual weight of the neighboring controls. */
-#btn-start, #btn-prev, #btn-next, #btn-end { font-size: 1.35rem; padding: 0.45rem 0.7rem; }
+/* ASCII chapter-nav buttons (<< < > >>): larger, bolder glyphs for crisp
+   readability; slight negative tracking on << and >> keeps double arrows tight
+   and optically centered (padding-left offsets trailing letter-spacing). */
+#btn-start, #btn-prev, #btn-next, #btn-end { font-size: 1.35rem; font-weight: 600; padding: 0.45rem 0.65rem; }
+#btn-start, #btn-end { letter-spacing: -0.08em; padding-left: calc(0.65rem + 0.08em); }
 .controls .play-btn {
   font-size: 1.9rem;
   width: 3.45rem;
@@ -431,20 +433,22 @@ body:not(.rs-embedded-page) { margin: 0; padding: 0; font-family: -apple-system,
 .controls .speed-btn { font-size: 0.8rem; color: #9a9aa2; min-width: 3.1em; text-align: center; }
 .controls .speed-btn:hover { color: #4a9eff; border-color: #3a648f; }
 /* Narrow / phone screens: tighten gaps and padding so all eight transport
-   controls (-30s, first «, prev ‹, play, next ›, last », +30s, speed) stay on
+   controls (-30s, first <<, prev <, play, next >, last >>, +30s, speed) stay on
    one usable row with clear button separation; flex-wrap above still catches
    ultra-narrow or zoomed viewports cleanly. */
 @media (max-width: 620px) {
   .controls { column-gap: 0.35rem; margin-top: 0.5rem; }
   .controls button { font-size: 0.9rem; padding: 0.4rem 0.45rem; min-width: 2.05rem; min-height: 2.15rem; }
-  #btn-start, #btn-prev, #btn-next, #btn-end { font-size: 1.15rem; padding: 0.35rem 0.42rem; }
+  #btn-start, #btn-prev, #btn-next, #btn-end { font-size: 1.2rem; padding: 0.35rem 0.42rem; }
+  #btn-start, #btn-end { padding-left: calc(0.42rem + 0.08em); }
   .controls .play-btn { font-size: 1.6rem; width: 2.9rem; height: 2.9rem; padding: 0; }
   .controls .speed-btn { font-size: 0.75rem; min-width: 2.4em; }
 }
 @media (max-width: 480px) {
   .controls { column-gap: 0.25rem; margin-top: 0.5rem; }
   .controls button { font-size: 0.78rem; padding: 0.4rem 0.32rem; min-width: 1.85rem; min-height: 2.1rem; border-radius: 7px; }
-  #btn-start, #btn-prev, #btn-next, #btn-end { font-size: 1.05rem; padding: 0.35rem 0.28rem; }
+  #btn-start, #btn-prev, #btn-next, #btn-end { font-size: 1.1rem; padding: 0.35rem 0.28rem; }
+  #btn-start, #btn-end { padding-left: calc(0.28rem + 0.08em); }
   .controls .play-btn { font-size: 1.45rem; width: 2.7rem; height: 2.7rem; padding: 0; }
   .controls .speed-btn { font-size: 0.72rem; min-width: 2.2em; }
 }

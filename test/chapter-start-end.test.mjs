@@ -1,4 +1,4 @@
-// chapter-start-end.test.mjs — Start/End transport buttons & default-to-last-chapter.
+// chapter-start-end.test.mjs — First/Prev/Play/Next/Last transport buttons & default-to-last-chapter.
 //
 // Run: node test/chapter-start-end.test.mjs
 // A FEATURE suite: loads the Preact build from audiobook/player directly.
@@ -8,16 +8,16 @@
 //      audio loaded at 0s, paused, chapter list scrolled so last chapter is visible).
 //   B. A saved position still wins (mid-book position, chapter-1 at 0s,
 //      continueAt(), and explicit URL chapter #/slug/n).
-//   C. "Start" button immediately left of "-30s" moves to chapter 1 at 0s
-//      through the normal chapter-change path (highlighted, scrolled, audio
-//      loaded, progress saved, preserves play/pause state).
-//   D. "End" button immediately right of "+30s" moves to the last chapter at 0s
-//      through the normal chapter-change path (highlighted, scrolled, audio
-//      loaded, progress saved, preserves play/pause state).
-//   E. On a one-chapter book both Start and End are harmless.
+//   C. Transport order is -30s, « (first), ‹ (prev), ▶ (play), › (next), » (last),
+//      +30s, 1x with no "Start"/"End" labels; first-chapter button (#btn-start)
+//      moves to chapter 1 at 0s through the normal chapter-change path.
+//   D. Last-chapter button (#btn-end, ») sits between › and +30s and moves to
+//      the last chapter at 0s through the normal chapter-change path.
+//   E. On a one-chapter book both first and last buttons are harmless.
 //   F. Keyboard focus & Space/Enter activation work without toggling play/pause.
-//   G. Transport row stays usable with no clipping or overlap at phone (360px,
-//      390px) and desktop (1280px) widths.
+//   G. Raised button styling (surface, border, shadow, positive separation) and
+//      single-row fit with zero clipping/overlap at phone (360px, 390px) and
+//      desktop (1280px) widths.
 
 import { createRequire } from 'module';
 import { readFileSync, existsSync } from 'fs';
@@ -194,23 +194,57 @@ async function freshContext(viewport = { width: 900, height: 600 }) {
   check(s.paused && !s.playingGlyph,
     'A4: fresh open stays paused');
 
-  // --- C: Start button moves to chapter 1 -----------------------------------
+  // --- C: First-chapter button & transport order/labels ---------------------
   const startBtn = await page.$('#btn-start');
   check(Boolean(startBtn), 'C0: #btn-start exists in transport row');
   if (startBtn) {
-    const order = await page.evaluate(() => {
-      const btns = [...document.querySelectorAll('.controls button')].map((b) => b.id);
-      const sr = document.querySelector('#btn-start').getBoundingClientRect();
-      const br = document.querySelector('#btn-back30').getBoundingClientRect();
+    const nav = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('.controls button')];
+      const btns = els.map((b) => ({
+        id: b.id,
+        text: b.textContent.trim(),
+        title: b.getAttribute('title'),
+        ariaLabel: b.getAttribute('aria-label'),
+        left: b.getBoundingClientRect().left,
+        right: b.getBoundingClientRect().right,
+      }));
       return {
-        btns,
-        text: document.querySelector('#btn-start').textContent.trim(),
-        leftOfBack30: sr.right <= br.left + 1,
+        ids: btns.map((b) => b.id),
+        byId: Object.fromEntries(btns.map((b) => [b.id, b])),
+        hasStartOrEndWord: btns.some((b) => /\b(start|end)\b/i.test(b.text)),
       };
     });
-    check(order.text === 'Start', `C1: Start button label is "Start" (got "${order.text}")`);
-    check(order.btns.indexOf('btn-start') === order.btns.indexOf('btn-back30') - 1 && order.leftOfBack30,
-      `C2: Start sits immediately left of -30s (order=${order.btns.join(',')})`);
+    const expectedOrder = [
+      'btn-back30', 'btn-start', 'btn-prev', 'play-btn',
+      'btn-next', 'btn-end', 'btn-fwd30', 'speed-btn',
+    ];
+    check(JSON.stringify(nav.ids) === JSON.stringify(expectedOrder),
+      `C1: transport order is ${expectedOrder.join(',')} (got ${nav.ids.join(',')})`);
+    check(
+      nav.byId['btn-start']?.text === '«'
+      && nav.byId['btn-prev']?.text === '‹'
+      && nav.byId['play-btn']?.text === '▶'
+      && nav.byId['btn-next']?.text === '›'
+      && nav.byId['btn-end']?.text === '»'
+      && nav.byId['btn-back30']?.text === '-30s'
+      && nav.byId['btn-fwd30']?.text === '+30s'
+      && nav.byId['speed-btn']?.text === '1x'
+      && !nav.hasStartOrEndWord,
+      `C2: nav symbols are « ‹ ▶ › » with no Start/End labels (got ${expectedOrder.map((id) => `${id}="${nav.byId[id]?.text}"`).join(' ')})`,
+    );
+    check(
+      nav.byId['btn-start']?.title === 'First chapter' && nav.byId['btn-start']?.ariaLabel === 'First chapter'
+      && nav.byId['btn-prev']?.title === 'Previous chapter' && nav.byId['btn-prev']?.ariaLabel === 'Previous chapter'
+      && nav.byId['btn-next']?.title === 'Next chapter' && nav.byId['btn-next']?.ariaLabel === 'Next chapter'
+      && nav.byId['btn-end']?.title === 'Last chapter' && nav.byId['btn-end']?.ariaLabel === 'Last chapter',
+      'C2b: chapter nav buttons have matching title and aria-label attributes',
+    );
+    check(
+      nav.byId['btn-back30'].right < nav.byId['btn-start'].left
+      && nav.byId['btn-start'].right < nav.byId['btn-prev'].left
+      && nav.byId['btn-prev'].right < nav.byId['play-btn'].left,
+      'C2c: left-side controls sit strictly left-to-right (-30s < « < ‹ < ▶)',
+    );
 
     await page.click('#btn-start');
     await page.waitForFunction(() => document.querySelector('audio')?.src?.includes('ch=1')
@@ -239,23 +273,28 @@ async function freshContext(viewport = { width: 900, height: 600 }) {
       `C8: saved position at chapter 1 (0s) wins over last-chapter default on reload (got ${afterReload.activeId})`);
   }
 
-  // --- D: End button moves to last chapter ----------------------------------
+  // --- D: Last-chapter button moves to last chapter -------------------------
   const endBtn = await page.$('#btn-end');
   check(Boolean(endBtn), 'D0: #btn-end exists in transport row');
   if (endBtn) {
     const order = await page.evaluate(() => {
       const btns = [...document.querySelectorAll('.controls button')].map((b) => b.id);
-      const fr = document.querySelector('#btn-fwd30').getBoundingClientRect();
+      const nr = document.querySelector('#btn-next').getBoundingClientRect();
       const er = document.querySelector('#btn-end').getBoundingClientRect();
+      const fr = document.querySelector('#btn-fwd30').getBoundingClientRect();
       return {
         btns,
         text: document.querySelector('#btn-end').textContent.trim(),
-        rightOfFwd30: fr.right <= er.left + 1,
+        betweenNextAndFwd30: nr.right < er.left && er.right < fr.left,
       };
     });
-    check(order.text === 'End', `D1: End button label is "End" (got "${order.text}")`);
-    check(order.btns.indexOf('btn-end') === order.btns.indexOf('btn-fwd30') + 1 && order.rightOfFwd30,
-      `D2: End sits immediately right of +30s (order=${order.btns.join(',')})`);
+    check(order.text === '»', `D1: Last-chapter button label is "»" (got "${order.text}")`);
+    check(
+      order.btns.indexOf('btn-end') === order.btns.indexOf('btn-next') + 1
+      && order.btns.indexOf('btn-fwd30') === order.btns.indexOf('btn-end') + 1
+      && order.betweenNextAndFwd30,
+      `D2: » sits immediately between › and +30s (order=${order.btns.join(',')})`,
+    );
 
     // Start playing on chapter 1, then click End: must keep playing on chapter 20!
     await page.click('#play-btn');
@@ -410,11 +449,13 @@ async function freshContext(viewport = { width: 900, height: 600 }) {
   await ctx.close();
 }
 
-// --- G: Layout geometry at phone (360px, 390px) and desktop (1280px) --------
+// --- G: Raised button styling & single-row geometry at phone & desktop ------
 for (const vp of [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
   const { ctx, page } = await freshContext(vp);
   await page.goto(`${origin}/#/long-book`);
   await page.waitForSelector('#player-view.active');
+  // Park pointer away from buttons so :hover never poisons computed-style reads.
+  await page.mouse.move(0, 0);
   await waitTicks(page);
 
   const geo = await page.evaluate(() => {
@@ -423,7 +464,28 @@ for (const vp of [{ width: 360, height: 740 }, { width: 390, height: 844 }, { wi
     const rr = row.getBoundingClientRect();
     const rects = btns.map((b) => {
       const r = b.getBoundingClientRect();
-      return { id: b.id, left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+      const cs = getComputedStyle(b);
+      const hasBg = cs.backgroundImage !== 'none'
+        || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent');
+      const borderWidth = parseFloat(cs.borderTopWidth) || 0;
+      const hasBorder = cs.borderTopStyle !== 'none'
+        && borderWidth >= 1
+        && cs.borderTopColor !== 'rgba(0, 0, 0, 0)'
+        && cs.borderTopColor !== 'transparent';
+      const hasShadow = cs.boxShadow !== 'none';
+      return {
+        id: b.id,
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+        midY: (r.top + r.bottom) / 2,
+        w: r.width,
+        h: r.height,
+        hasBg,
+        hasBorder,
+        hasShadow,
+      };
     });
     let overlap = false;
     for (let i = 0; i < rects.length; i++) {
@@ -434,13 +496,33 @@ for (const vp of [{ width: 360, height: 740 }, { width: 390, height: 844 }, { wi
         }
       }
     }
+    const minGap = rects.slice(1).reduce(
+      (min, r, idx) => Math.min(min, r.left - rects[idx].right),
+      Infinity,
+    );
+    const midYs = rects.map((r) => r.midY);
+    const singleRow = rects.length > 0 && (Math.max(...midYs) - Math.min(...midYs)) <= 4;
     const vw = document.documentElement.clientWidth;
     const overflow = rects.filter((r) => r.left < -0.5 || r.right > vw + 0.5 || r.right > rr.right + 1.5);
-    return { count: rects.length, overlap, overflowCount: overflow.length, scrollOverflow: document.documentElement.scrollWidth > vw, rects };
+    const unstyled = rects.filter((r) => !r.hasBg || !r.hasBorder || !r.hasShadow).map((r) => r.id);
+    return {
+      count: rects.length,
+      overlap,
+      singleRow,
+      minGap,
+      overflowCount: overflow.length,
+      scrollOverflow: document.documentElement.scrollWidth > vw,
+      unstyled,
+      rects,
+    };
   });
   check(geo.count === 8, `G(${vp.width}px): all 8 transport buttons present (got ${geo.count})`);
+  check(geo.singleRow && geo.minGap > 0.5,
+    `G(${vp.width}px): all 8 buttons sit on one row with positive gap (singleRow=${geo.singleRow}, minGap=${geo.minGap.toFixed(1)}px)`);
   check(!geo.overlap && geo.overflowCount === 0 && !geo.scrollOverflow,
     `G(${vp.width}px): no button overlap or horizontal overflow (overlap=${geo.overlap}, overflow=${geo.overflowCount}, scrollOverflow=${geo.scrollOverflow})`);
+  check(geo.unstyled.length === 0,
+    `G(${vp.width}px): every transport button has raised surface, border, and shadow (missing: ${geo.unstyled.join(',') || 'none'})`);
   await ctx.close();
 }
 
